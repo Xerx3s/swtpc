@@ -1,31 +1,34 @@
-from rest_framework import viewsets, permissions
-from db_connection.models import flocculation_data, bsf_data, aaa_data
-from db_connection.serializers import flocdataSerializer, bsfdataSerializer, aaadataSerializer, UserSerializer, GroupSerializer
-from django.contrib.auth.models import User, Group
+from django.contrib.auth.models import Group, User
+from rest_framework import permissions, viewsets
+
+from db_connection.models import bsf_data, flocculation_data
+from db_connection.serializers import (
+    BsfDataSerializer,
+    FlocculationDataSerializer,
+    GroupSerializer,
+    UserSerializer,
+)
 
 
 class UserViewSet(viewsets.ModelViewSet):
-    queryset = User.objects.all().order_by('-date_joined')
+    queryset = User.objects.order_by("-date_joined")
     serializer_class = UserSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAdminUser]
 
 
 class GroupViewSet(viewsets.ModelViewSet):
-    queryset = Group.objects.all()
+    queryset = Group.objects.order_by("id")
     serializer_class = GroupSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.IsAdminUser]
 
-class flocdataViewSet(viewsets.ModelViewSet):
-    queryset = flocculation_data.objects.all()
-    serializer_class = flocdataSerializer
-    #permission_classes = [permissions.IsAuthenticated]
 
-class bsfdataViewSet(viewsets.ModelViewSet):
-    queryset = bsf_data.objects.all()
-    serializer_class = bsfdataSerializer
-    #permission_classes = [permissions.IsAuthenticated]
+# Everyone can read the research data; writing needs an account with the matching rights
+# (see DEFAULT_PERMISSION_CLASSES in the settings).
+class FlocculationDataViewSet(viewsets.ModelViewSet):
+    queryset = flocculation_data.objects.order_by("id")
+    serializer_class = FlocculationDataSerializer
 
-class aaadataViewSet(viewsets.ModelViewSet):
-    queryset = aaa_data.objects.all()
-    serializer_class = aaadataSerializer
-    #permission_classes = [permissions.IsAuthenticated]
+
+class BsfDataViewSet(viewsets.ModelViewSet):
+    queryset = bsf_data.objects.order_by("id")
+    serializer_class = BsfDataSerializer

@@ -1,32 +1,30 @@
 from rest_framework import serializers
-from bsf_concept.models import predictBsfData, optimizeBsfData
 
-class predictBsfSerializer(serializers.HyperlinkedModelSerializer):
-    class Meta:
-        model = predictBsfData
-        fields = [
-            "print_assessment",
-            "load_pipe",
-            "diameter",
-            "material_height",
-            "mean_grain_diameter",
-            "mean_flow",
-            "mean_pause",
-            "time_schmutzdecke",
-            "initial_turbidity"
-        ]
+from prediction.fields import RangeSerializer, WholeNumberField
 
 
-class optimizeBsfSerializer(serializers.HyperlinkedModelSerializer):
-    class Meta:
-        model = optimizeBsfData
-        fields = [
-            "print_assessment", "load_pipe",
-            "diameter_min", "diameter_max",
-            "material_height_min", "material_height_max",
-            "mean_grain_diameter_min", "mean_grain_diameter_max",
-            "mean_flow_min", "mean_flow_max",
-            "mean_pause_min", "mean_pause_max",
-            "time_schmutzdecke_min", "time_schmutzdecke_max",
-            "initial_turbidity_min", "initial_turbidity_max"
-        ]
+class PredictBsfSerializer(serializers.Serializer):
+    diameter = WholeNumberField(initial=30, min_value=0)
+    material_height = serializers.FloatField(initial=10, min_value=0)
+    mean_grain_diameter = serializers.FloatField(initial=0.3, min_value=0)
+    mean_flow = serializers.FloatField(initial=10, min_value=0)
+    mean_pause = WholeNumberField(initial=24, min_value=0)
+    time_schmutzdecke = WholeNumberField(initial=14, min_value=0)
+    initial_turbidity = WholeNumberField(initial=50, min_value=0)
+
+
+class OptimizeBsfSerializer(RangeSerializer):
+    diameter_min = WholeNumberField(initial=30, min_value=0)
+    diameter_max = WholeNumberField(initial=30, min_value=0)
+    material_height_min = serializers.FloatField(initial=10, min_value=0)
+    material_height_max = serializers.FloatField(initial=10, min_value=0)
+    mean_grain_diameter_min = serializers.FloatField(initial=0.3, min_value=0)
+    mean_grain_diameter_max = serializers.FloatField(initial=0.3, min_value=0)
+    mean_flow_min = serializers.FloatField(initial=10, min_value=0)
+    mean_flow_max = serializers.FloatField(initial=10, min_value=0)
+    mean_pause_min = WholeNumberField(initial=24, min_value=0)
+    mean_pause_max = WholeNumberField(initial=24, min_value=0)
+    time_schmutzdecke_min = WholeNumberField(initial=14, min_value=0)
+    time_schmutzdecke_max = WholeNumberField(initial=14, min_value=0)
+    initial_turbidity_min = WholeNumberField(initial=50, min_value=0)
+    initial_turbidity_max = WholeNumberField(initial=50, min_value=0)

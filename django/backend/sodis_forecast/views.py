@@ -1,33 +1,41 @@
-from rest_framework.views import APIView
-from rest_framework.decorators import api_view, permission_classes
-from rest_framework import permissions
+from rest_framework.exceptions import APIException
+from rest_framework.generics import GenericAPIView
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
-from sodis_forecast.scripts.main import sodis_forecast
-from sodis_forecast.serializers import SODISForecastSerializer
+from rest_framework.views import APIView
 
-@permission_classes((permissions.AllowAny,))
-class SODISForecastView(APIView):
-    serializer_class = SODISForecastSerializer
-    def post(self, request, *args, **kwargs):
-        input_list = [
-            str(request.data.get('latitude')),
-            str(request.data.get('longitude')),
-            int(request.data.get('starting_hour')),
-            int(request.data.get('water_temperature')),
-            int(request.data.get('target_logdis'))]
+from sodis_forecast.forecast import forecast
+from sodis_forecast.radiation import WeatherUnavailable, sun_hours
+from sodis_forecast.serializers import PositionSerializer, SodisForecastSerializer
 
-        result, message, duration = sodis_forecast(
-            latlng=[input_list[0],input_list[1]],
-            hour=input_list[2],
-            wattemp=input_list[3],
-            tarlogdis=input_list[4])
-        data = {
-            "latitude": input_list[0],
-            "longitude": input_list[1],
-            "starting_hour": input_list[2],
-            "water_temperature": input_list[3],
-            "target_logdis": input_list[4],
-            "message": message,
-            "duration": duration,
-            "result": result}
-        return Response(data=data)
+
+class WeatherServiceError(APIException):
+    status_code = 503
+    default_detail = "The weather forecast is currently not available."
+
+
+class SodisForecastView(GenericAPIView):
+    permission_classes = [AllowAny]
+    serializer_class = SodisForecastSerializer
+
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            result, message, duration = forecast(**data)
+        except WeatherUnavailable as error:
+            raise WeatherServiceError from error
+        return Response({**data, "message": message, "duration": duration, "result": result})
+
+
+class SunHoursView(APIView):
+    """First and last useful hour for SODIS today, in local time."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        serializer = PositionSerializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        rise, sunset = sun_hours(**serializer.validated_data)
+        return Response({"rise": rise, "set": sunset})

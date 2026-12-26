@@ -1,28 +1,18 @@
-<script>
-	import { advanced_view } from "/opt/svelte/frontend/src/stores/stores";
-    import Simple_input from "./simple.svelte"
-    import Advanced_input from "./advanced.svelte"
+<script lang="ts">
+	import PredictionPage from '#lib/PredictionPage.svelte';
 
-    let advanced = false
-
-    advanced_view.subscribe(value => {
-        advanced = value;
-    })
+	import { wiki } from '#lib/wiki.ts';
+	import Advanced from './advanced.svelte';
+	import Simple from './simple.svelte';
 </script>
 
-<div>
-    <h5>Flocculation Prediction</h5>
-    <p>
-        For more information on the treatment method, see the <a href="https://wiki.sustainable-water.de/en/methods/flocculation" target="_blank" rel="noreferrer">knowledge base entry</a>.
-    </p>
-    <p>
-        Please enter the required parameters. <br />
-        You will then be presented with the expected final values that are possible based on the treatment method and the entered input parameters.
-    </p>
-</div>
-
-{#if advanced}
-    <Advanced_input />
-{:else}
-    <Simple_input />
-{/if}
+<PredictionPage
+	title="Flocculation Prediction"
+	wiki={wiki.method('flocculation')}
+	{Simple}
+	{Advanced}
+>
+	Please enter the required parameters. <br />
+	You will then be presented with the expected final values that are possible based on the treatment method
+	and the entered input parameters.
+</PredictionPage>

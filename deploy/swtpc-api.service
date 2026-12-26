@@ -1,0 +1,13 @@
+# Copy to /etc/systemd/system/ and adjust user and paths.
+[Unit]
+Description=SWTPC API (Django)
+After=network.target postgresql.service
+
+[Service]
+User=pi
+WorkingDirectory=/opt/django/backend
+ExecStart=/opt/django/backend/.venv/bin/gunicorn backend.wsgi --bind 0.0.0.0:3001 --workers 2 --timeout 120
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

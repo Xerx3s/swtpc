@@ -1,7 +1,26 @@
+# Lokale Dienste auf dem Server
 /docker
-starting_sequence
 /wiki
 /data
 /containerd
-/node_modules
+starting_sequence
 wiki-js.tar.gz
+filebrowser.db
+
+# Geheimnisse
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.sqlite3
+*.log
+/django/backend/staticfiles/
+
+# Node
+node_modules/

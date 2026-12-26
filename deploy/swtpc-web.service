@@ -1,0 +1,15 @@
+# Copy to /etc/systemd/system/ and adjust user, paths and address.
+[Unit]
+Description=SWTPC web interface (SvelteKit)
+After=network.target
+
+[Service]
+User=pi
+WorkingDirectory=/opt/svelte/frontend
+Environment=PORT=3000
+Environment=ORIGIN=https://sustainable-water.de
+ExecStart=/usr/bin/node build
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

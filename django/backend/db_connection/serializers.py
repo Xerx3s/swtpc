@@ -1,19 +1,22 @@
+from django.contrib.auth.models import Group, User
 from rest_framework import serializers
-from db_connection.models import flocculation_data, bsf_data, aaa_data
-from django.contrib.auth.models import User, Group
+
+from db_connection.models import bsf_data, flocculation_data
 
 
 class UserSerializer(serializers.HyperlinkedModelSerializer):
     class Meta:
         model = User
-        fields = ['url', 'username', 'email', 'groups']
+        fields = ["url", "username", "email", "groups"]
+
 
 class GroupSerializer(serializers.HyperlinkedModelSerializer):
     class Meta:
         model = Group
-        fields = ['url', 'name']
+        fields = ["url", "name"]
 
-class flocdataSerializer(serializers.HyperlinkedModelSerializer):
+
+class FlocculationDataSerializer(serializers.HyperlinkedModelSerializer):
     class Meta:
         model = flocculation_data
         fields = [
@@ -38,9 +41,11 @@ class flocdataSerializer(serializers.HyperlinkedModelSerializer):
             "duration_coagulation_phase",
             "stirring_speed_flocculation_phase",
             "duration_flocculation_phase",
-            "duration_sedimentation_phase"]
+            "duration_sedimentation_phase",
+        ]
 
-class bsfdataSerializer(serializers.HyperlinkedModelSerializer):
+
+class BsfDataSerializer(serializers.HyperlinkedModelSerializer):
     class Meta:
         model = bsf_data
         fields = [
@@ -61,13 +66,5 @@ class bsfdataSerializer(serializers.HyperlinkedModelSerializer):
             "initial_ecoli",
             "final_ecoli",
             "initial_turbidity",
-            "final_turbidity"]
-        
-class aaadataSerializer(serializers.HyperlinkedModelSerializer):
-    class Meta:
-        model = aaa_data
-        fields = [
-            "url",
-            "concentration",
-            "time",
-            "coverage"]
+            "final_turbidity",
+        ]

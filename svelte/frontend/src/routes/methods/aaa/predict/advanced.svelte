@@ -1,181 +1,97 @@
 <script lang="ts">
-    import Textfield from "@smui/textfield"
-    import Button, { Group, Label } from "@smui/button"
-    import Paper, { Title, Subtitle, Content } from "@smui/paper"
-    import Select, { Option } from "@smui/select"
-    import LinearProgress from '@smui/linear-progress';
-    import Dialog, { Actions } from '@smui/dialog';
-    import { onMount, afterUpdate, tick } from 'svelte';
-    import { Line } from 'svelte-chartjs';
-    import 'chart.js/auto';
-    //import Map from '$lib/leafletmap/Map.svelte';
-    import Slider from "@smui/slider";
-    import DataTable, { Head, Body, Row, Cell } from '@smui/data-table';
-    //import { coords_store } from "/opt/svelte/frontend/src/stores/stores";
-    import Tooltip, { Wrapper } from '@smui/tooltip';
+	import { aluminaDose } from '#lib/alumina.ts';
+	import { ApiError, post } from '#lib/api.ts';
+	import Field from '#lib/Field.svelte';
+	import Panel from '#lib/Panel.svelte';
+	import Panels from '#lib/Panels.svelte';
+	import Results from '#lib/Results.svelte';
+	import ResultTable from '#lib/ResultTable.svelte';
+	import SubmitButton from '#lib/SubmitButton.svelte';
 
-    let data = {
-        "contact_time": 60.0,
-        "concentration": 10.0,
-        "concentration_chloride": 0.0,
-        "concentration_sulfate": 0.0,
-        "concentration_bicarbonate": 0.0,
-        "concentration_hydrogen_phosphate": 0.0,
-        "concentration_arsenic": 0.0,
-    }
+	let water = $state({
+		contact_time: 60,
+		concentration: 10,
+		concentration_chloride: 0,
+		concentration_sulfate: 0,
+		concentration_bicarbonate: 0,
+		concentration_hydrogen_phosphate: 0,
+		concentration_arsenic: 0
+	});
+	let dailyWater = $state(20);
+	let volume = $state(10);
+	let request = $state.raw<Promise<[string, string | number][]> | null>(null);
 
-    let process_param = {
-        "daily_water": 20.0,
-        "volume": 10.0,
-        "f_mass_v": 0.0,
-        "aaa_mass_v": 0.0,
-        "aaa_mass_d": 0.0,
-    }
-
-    let f_limit = 1.5
-    let coverage = 0.0
-    let show_results = false
-
-    function autoScroll() {
-        const el = document.getElementById("results");
-        if (!el) return;
-        el.scrollIntoView({
-            behavior: 'smooth'
-        });
-    }
-
-    afterUpdate(() => {
-        autoScroll()
-    });
-
-    async function aaa_dosing() {
-        let url = "https://api.sustainable-water.de/aaa/"
-
-        let res = await fetch(url, {
-            mode: "cors",
-            method: "POST",
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(data)
-        })
-        let res2 = await res.json()
-        try {
-            coverage = res2["coverage"].toFixed(2)
-            process_param.f_mass_v = (data.concentration - f_limit) * process_param.volume
-            process_param.aaa_mass_v = process_param.f_mass_v / coverage
-            process_param.aaa_mass_d = process_param.daily_water / process_param.volume * process_param.aaa_mass_v
-        } catch(error) {
-            coverage = "error"
-        }
-    }
-
-    function handleClick() {
-        aaa_dosing()
-        show_results = true
-    }
-
+	async function predict(): Promise<[string, string | number][]> {
+		// Keep the inputs that belong to this result, also if the user changes them meanwhile.
+		const [concentration, time, liters, perDay] = [
+			water.concentration,
+			water.contact_time,
+			volume,
+			dailyWater
+		];
+		if (!(liters > 0) || !(perDay > 0)) {
+			throw new ApiError('Daily water needs and process volume must be larger than 0.');
+		}
+		const { coverage } = await post<{ coverage: number | 'ERROR' }>('aaa/', water);
+		if (coverage === 'ERROR' || coverage <= 0) {
+			throw new ApiError(
+				'No prediction is possible: there is no research data for this combination of fluoride concentration and contact time.'
+			);
+		}
+		const dose = aluminaDose(concentration, coverage, liters, perDay);
+		return [
+			['Concentration (in mg/l)', concentration],
+			['Contact Time (in min)', time],
+			['Coverage (in mg/g)', coverage.toFixed(2)],
+			[`Used activated alumina per process (in g/${liters}l)`, dose.perProcess.toFixed(0)],
+			['Daily used activated alumina (in g/d)', dose.perDay.toFixed(0)]
+		];
+	}
 </script>
 
-<div style="display:flex; flex-wrap:wrap; justify-content:center; align-items:stretch">
-    <Paper style="margin:1em; flex-grow:1; min-width:20em">
-        <Title>Initial Values</Title>
-        <Content style="display:flex; flex-direction:column; margin:1em">
-            <Wrapper>
-                <Textfield type="number" bind:value={process_param.daily_water} label="Daily water needs" suffix="l/d" style="flex-grow:1; margin-bottom:0.5em"/>
-                <Tooltip>Enter the daily water needs</Tooltip>
-            </Wrapper>
-            <br />
-            <Wrapper>
-                <Textfield type="number" bind:value={data.concentration} label="Initial Fluoride Concentration" suffix="mg/l" style="flex-grow:1; margin-bottom:0.5em"/>
-                <Tooltip>Enter the initial fluoride concentration</Tooltip>
-            </Wrapper>
-            <br />
-            <Wrapper>
-                <Textfield type="number" bind:value={data.contact_time} label="Contact Time" suffix="min" style="flex-grow:1; margin-bottom:0.5em"/>
-                <Tooltip>Enter the desired contact time for the adsorption process</Tooltip>
-            </Wrapper>
-            <br />
-            <Wrapper>
-                <Textfield type="number" bind:value={process_param.volume} label="Process Volume" suffix="l" style="flex-grow:1; margin-bottom:0.5em"/>
-                <Tooltip>Enter the process volume</Tooltip>
-            </Wrapper>
-        </Content>
-    </Paper>
-    <Paper style="margin:1em; flex-grow:1; min-width:20em">
-        <Title>Competing Ions</Title>
-        <Content style="display:flex; flex-direction:column; margin:1em">
-            <Wrapper>
-                <Textfield type="number" bind:value={data.concentration_chloride} label="Chloride concentration" suffix="mg/l" style="flex-grow:1; margin-bottom:0.5em"/>
-                <Tooltip>Enter the initial chloride concentration</Tooltip>
-            </Wrapper>
-            <br />
-            <Wrapper>
-                <Textfield type="number" bind:value={data.concentration_sulfate} label="Sulfate concentration" suffix="mg/l" style="flex-grow:1; margin-bottom:0.5em"/>
-                <Tooltip>Enter the initial sulfate concentration</Tooltip>
-            </Wrapper>
-            <br />
-            <Wrapper>
-                <Textfield type="number" bind:value={data.concentration_bicarbonate} label="Bicarbonate concentration" suffix="mg/l" style="flex-grow:1; margin-bottom:0.5em"/>
-                <Tooltip>Enter the initial bicarbonate concentration</Tooltip>
-            </Wrapper>
-            <br />
-            <Wrapper>
-                <Textfield type="number" bind:value={data.concentration_hydrogen_phosphate} label="Hydrogen Phosphate concentration" suffix="mg/l" style="flex-grow:1; margin-bottom:0.5em"/>
-                <Tooltip>Enter the initial hydrogen phosphate concentration</Tooltip>
-            </Wrapper>
-            <Wrapper>
-                <Textfield type="number" bind:value={data.concentration_arsenic} label="Arsenic concentration" suffix="mg/l" style="flex-grow:1; margin-bottom:0.5em"/>
-                <Tooltip>Enter the initial arsenic concentration</Tooltip>
-            </Wrapper>
-        </Content>
-    </Paper>
-</div>
+<Panels>
+	<Panel title="Initial Values">
+		<Field
+			bind:value={dailyWater}
+			label="Daily water needs"
+			unit="l/d"
+			help="Enter the daily water needs"
+		/>
+		<Field
+			bind:value={water.concentration}
+			label="Initial Fluoride Concentration"
+			unit="mg/l"
+			help="Enter the initial fluoride concentration"
+		/>
+		<Field
+			bind:value={water.contact_time}
+			label="Contact Time"
+			unit="min"
+			help="Enter the desired contact time for the adsorption process"
+		/>
+		<Field bind:value={volume} label="Process Volume" unit="l" help="Enter the process volume" />
+	</Panel>
+	<Panel title="Competing Ions">
+		<Field bind:value={water.concentration_chloride} label="Chloride concentration" unit="mg/l" />
+		<Field bind:value={water.concentration_sulfate} label="Sulfate concentration" unit="mg/l" />
+		<Field
+			bind:value={water.concentration_bicarbonate}
+			label="Bicarbonate concentration"
+			unit="mg/l"
+		/>
+		<Field
+			bind:value={water.concentration_hydrogen_phosphate}
+			label="Hydrogen Phosphate concentration"
+			unit="mg/l"
+		/>
+		<Field bind:value={water.concentration_arsenic} label="Arsenic concentration" unit="mg/l" />
+	</Panel>
+</Panels>
 
-<Group style="display: flex; justify-content: strech; margin-bottom:1em">
-    <Button variant="unelevated" style="width: 50%; margin: auto;" on:click={handleClick}>Predict</Button>
-</Group>
+<SubmitButton label="Predict" onclick={() => (request = predict())} />
 
-{#if show_results}
-    <div style="display:flex;" id="results">
-        <Paper style="flex-grow:1;">
-            <Title>Prediction</Title>
-            <Content>
-                {#await coverage}
-                    <LinearProgress indeterminate />
-                {:then coverage}
-                    <DataTable table$aria-label="Results" style="width: 100%;">
-                        <Head>
-                        <Row>
-                            <Cell>Description</Cell>
-                            <Cell numeric>Value</Cell>
-                        </Row>
-                        </Head>
-                        <Body>
-                            <Row>
-                                <Cell style="white-space:normal;">Concentration (in mg/l)</Cell>
-                                <Cell numeric>{data.concentration}</Cell>
-                            </Row>
-                            <Row>
-                                <Cell style="white-space:normal;">Contact Time (in min)</Cell>
-                                <Cell numeric>{data.contact_time}</Cell>
-                            </Row>
-                            <Row>
-                                <Cell style="white-space:normal;">Coverage (in mg/g)</Cell>
-                                <Cell numeric>{coverage}</Cell>
-                            </Row>
-                            <Row>
-                                <Cell style="white-space:normal;">Used activated alumina per process (in g/{process_param.volume}l)</Cell>
-                                <Cell numeric>{process_param.aaa_mass_v.toFixed(0)}</Cell>
-                            </Row>
-                            <Row>
-                                <Cell style="white-space:normal;">Daily used activated alumina (in g/d)</Cell>
-                                <Cell numeric>{process_param.aaa_mass_d.toFixed(0)}</Cell>
-                            </Row>
-                        </Body>
-                    </DataTable>
-                {/await}
-            </Content>
-        </Paper>
-    </div>
-{/if}
+<Results title="Prediction" {request}>
+	{#snippet children(rows)}
+		<ResultTable {rows} />
+	{/snippet}
+</Results>

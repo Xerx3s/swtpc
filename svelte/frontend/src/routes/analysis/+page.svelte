@@ -1,26 +1,20 @@
-<script>
-	import { advanced_view } from "/opt/svelte/frontend/src/stores/stores";
-    import Simple_input from "./simple.svelte"
-    import Advanced_input from "./advanced.svelte"
-
-    let advanced = false
-
-    advanced_view.subscribe(value => {
-        advanced = value;
-    })
+<script lang="ts">
+	import { app } from '#lib/state.svelte.ts';
+	import Advanced from './advanced.svelte';
+	import Simple from './simple.svelte';
 </script>
 
-<div>
-    <h5>Online Water Analysis Tool</h5>
-    <p>
-        You are at the Online Water Analysis Tools.<br />
-        Please fill in the form below and click the analysis button.<br />
-        Afterwards a combination of treatment methods will be suggested to you.
-    </p>
-</div>
+<svelte:head><title>Online Water Analysis – SWTPC</title></svelte:head>
 
-{#if advanced}
-    <Advanced_input />
+<h5>Online Water Analysis Tool</h5>
+<p>
+	You are at the Online Water Analysis Tools.<br />
+	Please fill in the form below and click the analysis button.<br />
+	Afterwards a combination of treatment methods will be suggested to you.
+</p>
+
+{#if app.advanced}
+	<Advanced />
 {:else}
-    <Simple_input />
+	<Simple />
 {/if}

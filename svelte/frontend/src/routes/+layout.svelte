@@ -1,105 +1,76 @@
 <script lang="ts">
-    import TopAppBar, { Row, Section, Title } from "@smui/top-app-bar"
-    import IconButton from "@smui/icon-button"
-    import Menu from "@smui/menu"
-    import List, {Item, Separator, Text } from "@smui/list"
-	  import { advanced_view, show_selected_methods } from "/opt/svelte/frontend/src/stores/stores";
-    import Button, { Label } from "@smui/button"
-    import Switch from "@smui/switch"
-    import MethodsRow from '$lib/methodsrow/MethodsRow.svelte';
+	import '@fontsource/roboto/300.css';
+	import '@fontsource/roboto/400.css';
+	import '@fontsource/roboto/500.css';
+	import '@fontsource/roboto/700.css';
+	import '@fontsource/roboto-mono/400.css';
+	import 'material-icons/iconfont/filled.css';
+	import type { Snippet } from 'svelte';
+	import { goto } from '$app/navigation';
+	import Button from '@smui/button';
+	import IconButton, { Icon } from '@smui/icon-button';
+	import List, { Item, Text } from '@smui/list';
+	import Menu from '@smui/menu';
+	import Switch from '@smui/switch';
+	import TopAppBar, { Row, Section, Title } from '@smui/top-app-bar';
+	import MethodsRow from '#lib/MethodsRow.svelte';
+	import { app } from '#lib/state.svelte.ts';
+	import { wiki } from '#lib/wiki.ts';
 
-    let advanced = false;
-    let show_methods = false;
-    let menu: Menu;
+	let { children }: { children: Snippet } = $props();
 
-    advanced_view.subscribe(value => {
-		advanced = value;
-    })
+	const PAGES = [
+		['Home', '/'],
+		['Analysis', '/analysis'],
+		['Methods', '/methods']
+	] as const;
 
-    show_selected_methods.subscribe(value => {
-      show_methods = value;
-    })
-
-    function set_advanced_view() {
-        advanced_view.set(advanced)
-    }
-
-    set_advanced_view();
+	let menu: Menu;
 </script>
 
-<header style="margin-bottom:1em">
-  <Menu bind:this={menu}>
-    <List>
-      <Item>
-        <Button href="/">
-          <Label>Home</Label>
-        </Button>
-      </Item>
-      <Item>
-        <Button href="/analysis">
-          <Label>Analysis</Label>
-        </Button>
-      </Item>
-      <!--
-      <Item>
-        <Button href="/dimensioning">
-          <Label>Pre-dimensioning</Label>
-        </Button>
-      </Item>
-      -->
-      <Item>
-        <Button href="/methods">
-          <Label>Methods</Label>
-        </Button>
-      </Item>
-      <Item>
-        <Button href="https://wiki.sustainable-water.de" target="_blank" rel="noreferrer">
-          <Label>Knowledge Base</Label>
-        </Button>
-      </Item>
-    </List>
-  </Menu>
+<svelte:head><title>SWTPC – Sustainable Water Treatment</title></svelte:head>
 
-  <TopAppBar variant="static">
-      <Row>
-          <Section>
-              <IconButton class="material-icons" on:click={() => menu.setOpen(true)} >menu</IconButton>
-              <Title>
-                  <Button color="secondary" href="/" >
-                      <Label>SWTPC</Label>
-                  </Button>
-              </Title>
-          </Section>
-          <Section align="end" toolbar>
-                  {#if advanced}
-                      Advanced View
-                  {:else}
-                      Simple View
-                  {/if}
-                  <Switch color="secondary" bind:checked={advanced} on:SMUISwitch:change={set_advanced_view} icons={false} />
-          </Section>
-      </Row>
-  </TopAppBar>
+<header>
+	<Menu bind:this={menu}>
+		<List>
+			{#each PAGES as [name, path] (path)}
+				<Item onSMUIAction={() => goto(path)}><Text>{name}</Text></Item>
+			{/each}
+			<Item onSMUIAction={() => window.open(wiki.home, '_blank', 'noreferrer')}>
+				<Text>Knowledge Base</Text>
+			</Item>
+		</List>
+	</Menu>
 
-  {#if show_methods}
-    <MethodsRow />
-  {/if}
+	<TopAppBar variant="static">
+		<Row>
+			<Section>
+				<IconButton onclick={() => menu.setOpen(true)} aria-label="Menu">
+					<Icon class="material-icons">menu</Icon>
+				</IconButton>
+				<Title><Button color="secondary" href="/">SWTPC</Button></Title>
+			</Section>
+			<Section align="end" toolbar>
+				{app.advanced ? 'Advanced View' : 'Simple View'}
+				<Switch
+					color="secondary"
+					bind:checked={app.advanced}
+					icons={false}
+					aria-label="Advanced View"
+				/>
+			</Section>
+		</Row>
+	</TopAppBar>
 
+	{#if app.treatments}
+		<MethodsRow treatments={app.treatments} />
+	{/if}
 </header>
 
-<main class="main-content">
-  <slot />
-</main>
-<!--
-<footer style="display:flex; justify-content:stretch">
-  <Button variant="unelevated" style="flex-grow:1; margin: 1em;" href="/">
-    <Label>Motivation</Label>
-  </Button>
-  <Button variant="unelevated" style="flex-grow:1; margin: 1em;" href="/analysis">
-    <Label>Analysis</Label>
-  </Button>
-  <Button variant="unelevated" style="flex-grow:1; margin: 1em;" href="https://wiki.sustainable-water.de" target="_blank" rel="noreferrer">
-    <Label>Knowledge Base</Label>
-  </Button>
-</footer>
--->
+<main>{@render children()}</main>
+
+<style>
+	header {
+		margin-bottom: 1em;
+	}
+</style>

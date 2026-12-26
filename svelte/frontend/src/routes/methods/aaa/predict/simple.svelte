@@ -1,3 +1,1 @@
-<p>
-    A prediction of Activated Alumina Adsorption is only availably in advanced view.
-</p>
+<p>A prediction of Activated Alumina Adsorption is only available in advanced view.</p>

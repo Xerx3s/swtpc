@@ -24,7 +24,7 @@ The official [Quick Start](https://code.visualstudio.com/docs/remote/vscode-serv
 **Tip:** It is a good idea to use a versioning software (e.g. git) for backup.
 
 ## PostgreSQL
-PostgreSQL can be installed via the Ubuntu package manager. The command for this is `apt-get install postgresql-12`
+PostgreSQL can be installed via the Ubuntu package manager. The command for this is `apt-get install postgresql`
 
 **Tip:** To create a new user and a new database the following commands must be used:
 ```
@@ -41,14 +41,44 @@ There are several options for installing wikijs. The easiest is probably to inst
 `sudo chown -cR pi:pi /opt/wiki`
 
 ## Django
-For reference, the official [Quick Start Guide](https://docs.djangoproject.com/en/4.1/intro/install/) can be used.
-Django is installed via the Ubuntu package manager (`python -m pip install Django`) and is the easiest way for most users.
+Python 3.10 or newer and PostgreSQL 14 or newer are required (Ubuntu Server 22.04 has both).
 
-**Tip:** To access the PostgreSQL database, [Psycopg2](https://www.psycopg.org/) is required. This is installed via the commands `sudo apt install python3-dev libpq-dev` and `pip install psycopg2`. The usage in Django can be found in the [PostgreSQL notes](https://docs.djangoproject.com/en/4.1/ref/databases/#postgresql-notes).
+```
+cd django/backend
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+cp backend/.env.example backend/.env      # then fill in the values
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py collectstatic
+.venv/bin/gunicorn backend.wsgi --bind 0.0.0.0:3001
+```
+
+The two tables with the research data for activated alumina (`db_connection_aaa_data` and `db_connection_aaa_comp_data`) are not created by Django. They have to be imported from a database backup.
 
 ## Svelte
-For Svelte to work, [Node.js](https://nodejs.org/en/) must be installed at the beginning. It can be installed via the package manager, but the packages are not necessarily up to date due to long-term support. It is recommended to install Node.js via NodeSource: `curl -sL https://deb.nodesource.com/setup_18.x | sudo -E bash -` (The current version at the time of writing was _v18.12.1_). After that, Node,js can be installed via the command `sudo apt install nodejs` as usual.
-Finally, a Svelte project can be created in the current folder using `npm create svelte@latest my-app`. It is also recommended to use ./opt/ as root folder. If Svelte is not installed yet, this will be done in the same process.
+[Node.js](https://nodejs.org/en/) 22.17 or newer is required.
+
+```
+cd svelte/frontend
+npm ci
+cp .env.example .env      # address of the API
+npm run build
+PORT=3000 node build
+```
+
+The folder [deploy](deploy) contains templates to start both parts automatically with systemd.
+
+# Development
+| | Backend (`django/backend`) | Frontend (`svelte/frontend`) |
+|---|---|---|
+| Start | `DEBUG=true python manage.py runserver` | `npm run dev` |
+| Test | `pytest` (needs PostgreSQL) | `npm test`, `npm run test:e2e` |
+| Check | `ruff check . && ruff format .` | `npm run check && npm run lint` |
+
+Install the tools for the backend with `pip install -r requirements-dev.txt`. To update its dependencies, run `uv pip compile --universal --python-version 3.10 --upgrade requirements.in -o requirements.txt`.
+
+## Prediction models
+The trained models are in `django/backend/prediction/models`. `python manage.py train_models` trains new ones from the database and shows how good they are; with `--save` they replace the stored ones.
 
 # Usage
 The tool can be used in two ways:
@@ -64,8 +94,6 @@ Alternatively, the RESTful API can be used to bypass the web interface and direc
 The API for predicting the cleaning performance of the flocculation process is divided into three parts. The first interface is used to predict the final turbidity, whereas the second interface predicts the final electrical conductivity. The third interface was set up to predict the final pH value, but the tests showed that the accuracy was only 50 %. The algorithm is therefore not able to deliver significant results and was therefore not implemented in the web application.
 #### [Turbidity](https://api.sustainable-water.de/tur)
 The API for predicting turbidity takes various input parameters, which are listed and briefly explained below:
-- "print assessment" (boolean) can be used by developers to obtain assessment data of the algorithm.
-- "load pipe" (boolean) is a boolean value that decides whether the existing model should be used or a new one trained.
 - "surface water" (selection) is used to specifically select a surface water within the database. This allows the algorithm to be optimized for samples of the same water body.
 - "initial pH" (), "initial EC" (µS/cm) and "initial turbidity" (NTU) are parameters of a required water sample.
 - "flocculant" (selection) is used to select a specific flocculant to be used for treatment.
@@ -74,16 +102,12 @@ The API for predicting turbidity takes various input parameters, which are liste
 - Finally, the operating parameters such as stirring speed ("stirring speed coagulation phase" (rpm) and "stirring speed flocculation phase" (rpm)) and duration ("duration coagulation phase" (min), "duration flocculation phase" (min) and "duration sedimentation phase" (min)) of the various flocculation phases must be entered.
 #### [EC](https://api.sustainable-water.de/ec)
 The API for predicting electrical conductivity takes the following values:
-- "print assessment" (boolean) can be used by developers to obtain assessment data of the algorithm.
-- "load pipe" (boolean) is a boolean value that decides whether the existing model should be used or a new one trained.
 - "initial EC" (µS/cm) is a value from the required water analysis
 - "floc concentration" (g/l) is the concentration of the stock solution used
 - "floc saline molarity" (mol/l) is an optional parameter
 - "floc dose" (mg/l) is the amount of flocculant used in the process
 #### [pH](https://api.sustainable-water.de/ph)
 The API for predicting pH takes the following values:
-- "print assessment" (boolean) can be used by developers to obtain assessment data of the algorithm.
-- "load pipe" (boolean) is a boolean value that decides whether the existing model should be used or a new one trained.
 - "initial pH" () is a value from the required water analysis
 - "floc concentration" (g/l) is the concentration of the stock solution used
 - "floc saline molarity" (mol/l) is an optional parameter
@@ -93,8 +117,6 @@ As already mentioned, the interface does not provide any significant results and
 
 ### [Biosand filtration](https://api.sustainable-water.de/bsf)
 The API for predicting the cleaning performance of the biosand filtration process takes the following values:
-- "print assessment" (boolean) can be used by developers to obtain assessment data of the algorithm.
-- "load pipe" (boolean) is a boolean value that decides whether the existing model should be used or a new one trained.
 - "diameter" (cm) is the diameter of the container used.
 - "material height" (cm) is the height of the sand filled into the container and is used to calculate the filter volume
 - "mean grain diameter" (mm) is a parameter that quantifies the fineness of the material used, on which the future cleaning performance depends.
@@ -124,10 +146,10 @@ If you find issues or have hints, you can open an issue here on this github proj
 - [x] backend work
     - [x] create RESTful API
         - [x] add access to database (complete [CRUD](https://www.restapitutorial.com/lessons/httpmethods.html)!)
-            - [x] [POST / Create](http://192.168.178.69:3001/flocdata/)
-            - [x] [GET / Read](http://192.168.178.69:3001/flocdata/)
-            - [x] [PUT,PATCH / Update](http://192.168.178.69:3001/flocdata/1001/ "Example (id 1001)")
-            - [x] [DELETE / Delete](http://192.168.178.69:3001/flocdata/1001/ "Example (id 1001)")
+            - [x] [POST / Create](https://api.sustainable-water.de/flocdata/)
+            - [x] [GET / Read](https://api.sustainable-water.de/flocdata/)
+            - [x] [PUT,PATCH / Update](https://api.sustainable-water.de/flocdata/1001/ "Example (id 1001)")
+            - [x] [DELETE / Delete](https://api.sustainable-water.de/flocdata/1001/ "Example (id 1001)")
         - [x] add access to functions (input/output)
             - [x] sodis
             - [x] flocculation

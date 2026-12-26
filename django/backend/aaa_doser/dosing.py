@@ -21,13 +21,18 @@ def read_columns(table: str, columns: tuple[str, ...]) -> np.ndarray:
 
 
 def reduction_factor(competing: dict[str, float]) -> float:
-    """Effect of other ions that occupy the same places on the alumina."""
-    data = read_columns("db_connection_aaa_comp_data", COMPETING_IONS)
-    # The row number is used as the concentration in mg/l (row 0 = 0 mg/l, row 1 = 1 mg/l, ...).
-    concentrations = np.arange(len(data))
+    """Effect of other ions that occupy the same places on the alumina.
+
+    Above the highest concentration in the research data, its reduction is used.
+    """
+    data = read_columns("db_connection_aaa_comp_data", ("concentration", *COMPETING_IONS))
+    data = data[data[:, 0].argsort()]
+    concentrations = data[:, 0]
     factor = 1.0
-    for column, ion in enumerate(COMPETING_IONS):
-        factor *= 1 + np.interp(competing[ion], concentrations, data[:, column])
+    for column, ion in enumerate(COMPETING_IONS, start=1):
+        # Each ion was only measured at some of the concentrations.
+        measured = ~np.isnan(data[:, column])
+        factor *= 1 + np.interp(competing[ion], concentrations[measured], data[measured, column])
     return factor
 
 

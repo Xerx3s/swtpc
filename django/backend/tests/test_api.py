@@ -112,10 +112,24 @@ def test_lists_and_bounds(client, research_data):
 def test_alumina(client, alumina_data):
     pure = post(client, "/aaa/", AAA).json()["coverage"]
     assert pure == pytest.approx(0.01 * 60 * 8, rel=0.05)
-    # 0.5 lies halfway between the first two rows of the table: -5 %
-    salty = post(client, "/aaa/", AAA | {"concentration_chloride": 0.5}).json()["coverage"]
-    assert salty == pytest.approx(pure * 0.95)
     assert post(client, "/aaa/", AAA | {"concentration": 500}).json()["coverage"] == "ERROR"
+
+
+@pytest.mark.parametrize(
+    ("ions", "factor"),
+    [
+        ({"chloride": 10}, 0.99),  # measured
+        ({"chloride": 55}, 0.945),  # halfway between 10 and 100 mg/l
+        ({"chloride": 5}, 0.995),  # no gap because of the arsenic rows
+        ({"arsenic": 0.3}, 0.87),
+        ({"arsenic": 0.1, "sulfate": 100}, 0.92 * 0.8),
+        ({"chloride": 900}, 0.9),  # above the research data
+    ],
+)
+def test_alumina_with_competing_ions(client, alumina_data, ions, factor):
+    pure = post(client, "/aaa/", AAA).json()["coverage"]
+    inputs = AAA | {f"concentration_{ion}": value for ion, value in ions.items()}
+    assert post(client, "/aaa/", inputs).json()["coverage"] == pytest.approx(pure * factor)
 
 
 def test_research_data_is_public_but_protected(client, research_data):

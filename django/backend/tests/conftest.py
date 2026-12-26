@@ -69,13 +69,20 @@ def alumina_data(db):
         )
         cursor.execute(
             "CREATE TABLE db_connection_aaa_comp_data "
-            '("Cl" float, "SO4" float, "HCO3" float, "HPO4" float, "As" float)'
+            '(concentration float, "Cl" float, "SO4" float, "HCO3" float, "HPO4" float, "As" float)'
         )
         cursor.executemany(
             "INSERT INTO db_connection_aaa_data VALUES (%s, %s, %s)",
             [(t, c, 0.01 * t * c) for t in range(0, 121, 20) for c in range(0, 21, 4)],
         )
+        # Like the real table: arsenic was measured at other concentrations than the rest.
         cursor.executemany(
-            "INSERT INTO db_connection_aaa_comp_data VALUES (%s, %s, %s, %s, %s)",
-            [(0, 0, 0, 0, 0), (-0.1, -0.2, -0.3, -0.4, -0.5)],
+            "INSERT INTO db_connection_aaa_comp_data VALUES (%s, %s, %s, %s, %s, %s)",
+            [
+                (0, 0, 0, 0, 0, 0),
+                (0.1, None, None, None, None, -0.08),
+                (0.5, None, None, None, None, -0.18),
+                (10, -0.01, -0.02, -0.03, -0.04, None),
+                (100, -0.1, -0.2, -0.3, -0.4, None),
+            ],
         )

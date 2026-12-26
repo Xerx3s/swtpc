@@ -55,7 +55,8 @@ class PredictionModel:
 @lru_cache
 def load_model(name: str) -> PredictionModel:
     content = json.loads((MODEL_DIR / f"{name}.json").read_text())
-    booster = xgb.Booster()
+    # One thread is enough for these small models. More slow each other down under load.
+    booster = xgb.Booster({"nthread": 1})
     booster.load_model(bytearray(json.dumps(content["booster"]).encode()))
     return PredictionModel(
         features=content["features"],

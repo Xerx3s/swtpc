@@ -5,14 +5,9 @@ from prediction.fields import RangeSerializer, WholeNumberField
 
 class PredictECSerializer(serializers.Serializer):
     initial_EC = WholeNumberField(initial=400, min_value=0)
-    floc_concentration = serializers.FloatField(initial=20)
+    floc_concentration = serializers.FloatField(initial=20, min_value=0.001)
     floc_saline_Molarity = serializers.FloatField(initial=0.3, min_value=0)
     floc_dose = WholeNumberField(initial=200, min_value=0)
-
-    def validate_floc_concentration(self, value):
-        if value <= 0:
-            raise serializers.ValidationError("Must be larger than 0.")
-        return value
 
 
 class PredictPHSerializer(serializers.Serializer):

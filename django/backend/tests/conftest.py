@@ -5,6 +5,11 @@ from django.db import connection
 from db_connection.models import bsf_data, flocculation_data
 
 
+@pytest.fixture(autouse=True)
+def no_rate_limit(settings):
+    settings.RATE_LIMIT = False
+
+
 @pytest.fixture
 def research_data(db):
     """Invented data with the same structure as the research database."""

@@ -72,6 +72,7 @@ MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
+    "backend.rate_limit.RateLimitMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -171,3 +172,9 @@ CORS_ALLOWED_ORIGINS = [
     "https://sustainable-water.de",
     "https://api.sustainable-water.de",
 ]
+
+RATE_LIMIT = env.bool("RATE_LIMIT", default=True)
+
+# Send the login cookies only over HTTPS.
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
